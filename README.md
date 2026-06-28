@@ -4,13 +4,13 @@ A **production-inspired**, portfolio-grade backend for submitting, scheduling, d
 
 ## Status
 
-**Milestone 1 complete** — FastAPI app, Docker Compose, PostgreSQL, health endpoint.
+**Milestone 2 complete** — Job table, SQLAlchemy model, Alembic migration.
 
 ## Stack
 
 Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, pytest, GitHub Actions.
 
-## Quick start (Milestone 1)
+## Quick start
 
 ### Prerequisites
 
@@ -19,20 +19,28 @@ Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose,
 ### Run locally
 
 ```bash
-# Optional: copy environment template (Compose sets DATABASE_URL for the api service)
 cp .env.example .env
-
 docker compose up --build
 ```
+
+Migrations run automatically on API startup (`alembic upgrade head`).
 
 ### Verify
 
 ```bash
 curl http://localhost:8000/health
 # {"status":"ok"}
+```
 
-# OpenAPI docs
-open http://localhost:8000/docs
+### Migrations (manual)
+
+When running outside Docker:
+
+```bash
+pip install -r requirements.txt
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/job_orchestrator
+alembic upgrade head
+alembic downgrade -1   # roll back one revision
 ```
 
 ### Stop
@@ -41,12 +49,40 @@ open http://localhost:8000/docs
 docker compose down
 ```
 
+## Database schema (Milestone 2)
+
+### `jobs` table
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | UUID | Primary key, `gen_random_uuid()` |
+| `type` | varchar(128) | Worker routing key |
+| `payload` | jsonb | Job input, default `{}` |
+| `status` | varchar(32) | `pending`, `running`, `succeeded`, `failed`, `dead_letter`, `cancelled` |
+| `priority` | int | Higher number = higher priority |
+| `scheduled_at` | timestamptz | Not claimable until `<= now()` |
+| `attempt_count` | int | Default 0 |
+| `max_attempts` | int | Default 3 |
+| `locked_by` | varchar(128) | Worker identity (nullable) |
+| `locked_until` | timestamptz | Lock lease expiry (nullable) |
+| `created_at` | timestamptz | |
+| `updated_at` | timestamptz | |
+| `started_at` | timestamptz | Set when job starts |
+| `finished_at` | timestamptz | Set on terminal states |
+| `error_message` | text | Last failure message |
+| `failure_category` | varchar(64) | Populated in Milestone 10 |
+
+**Indexes:** partial index on pending jobs for worker claiming (`priority DESC, scheduled_at ASC, created_at ASC`); `(status, created_at)` for listing.
+
 ## Project layout
 
 ```text
 app/
-  api/routes/   # HTTP route handlers
+  api/routes/   # HTTP route handlers (health)
   core/         # Configuration
+  models/       # SQLAlchemy ORM (Job)
+alembic/
+  versions/     # Database migrations
 ```
 
 ## Cursor skills
@@ -63,12 +99,10 @@ Project-specific AI mentor prompts live in [`.cursor/skills/`](.cursor/skills/RE
 | **High-value** | State machine, `SKIP LOCKED`, retry policy, scheduling order, test scenarios | You whiteboard/decide; AI implements to spec |
 | **Gray zone** | SQLAlchemy model, repository queries, Celery config | AI drafts; you review deeply |
 
-Before milestones with concurrency or lifecycle logic (4+), sketch the state diagram or locking flow first. Full per-milestone split lives in [`.cursor/skills/project-mentor/SKILL.md`](.cursor/skills/project-mentor/SKILL.md).
-
 ## Roadmap
 
 1. ~~Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint~~
-2. Database model — Job table, Alembic migration
+2. ~~Database model — Job table, Alembic migration~~
 3. Basic REST API — create, get, list jobs
 4. Job lifecycle — cancel, retry
 5. Worker MVP — Redis + Celery

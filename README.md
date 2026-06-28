@@ -4,7 +4,7 @@ A **production-inspired**, portfolio-grade backend for submitting, scheduling, d
 
 ## Status
 
-**Milestone 3 complete** — REST API to create, get, and list jobs.
+**Milestone 4 complete** — cancel and retry endpoints with explicit lifecycle rules.
 
 ## Stack
 
@@ -70,13 +70,24 @@ docker compose down
 | `POST` | `/jobs` | Create a job (starts as `pending`) |
 | `GET` | `/jobs` | List jobs with optional `status`, `limit`, `offset` |
 | `GET` | `/jobs/{job_id}` | Get a single job |
+| `POST` | `/jobs/{job_id}/cancel` | Cancel a `pending` or `running` job |
+| `POST` | `/jobs/{job_id}/retry` | Retry a `failed` or `dead_letter` job |
 | `GET` | `/health` | Liveness check |
 
 **Create body:** `type` (required), `payload` (object, default `{}`), `priority` (default 0), `scheduled_at` (optional ISO datetime), `max_attempts` (default 3).
 
 **List query params:** `status` (filter), `limit` (1–100, default 50), `offset` (default 0). Response includes `items`, `total`, `limit`, `offset`.
 
-**Errors:** `404` if job not found; `422` for validation failures.
+**Errors:** `404` if job not found; `409` for invalid state transitions; `422` for validation failures.
+
+### Job lifecycle (Milestone 4)
+
+| Action | Allowed from | Result |
+|--------|--------------|--------|
+| Cancel | `pending`, `running` | → `cancelled`; clears lock fields; sets `finished_at` |
+| Retry | `failed`, `dead_letter` | → `pending`; resets `attempt_count` to 0; clears error fields |
+
+Transition rules live in [`app/services/job_lifecycle.py`](app/services/job_lifecycle.py). Enforcement is in `JobService`.
 
 ## Database schema (Milestone 2)
 
@@ -112,10 +123,12 @@ app/
   db/           # Engine, session, get_db dependency
   models/       # SQLAlchemy ORM (Job)
   schemas/      # Pydantic request/response DTOs
-  services/     # Business logic (JobService)
+  services/     # Business logic (JobService, job_lifecycle)
   repositories/ # Database access
 alembic/
   versions/     # Database migrations
+scripts/
+  verify_m4.py  # Manual lifecycle verification
 ```
 
 ## Cursor skills
@@ -137,7 +150,7 @@ Project-specific AI mentor prompts live in [`.cursor/skills/`](.cursor/skills/RE
 1. ~~Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint~~
 2. ~~Database model — Job table, Alembic migration~~
 3. ~~Basic REST API — create, get, list jobs~~
-4. Job lifecycle — cancel, retry
+4. ~~Job lifecycle — cancel, retry~~
 5. Worker MVP — Redis + Celery
 6. PostgreSQL locking — `FOR UPDATE SKIP LOCKED`
 7. Retry + dead-letter

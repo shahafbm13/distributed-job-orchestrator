@@ -26,6 +26,12 @@ class JobRepository:
     def get_by_id(self, db: Session, job_id: uuid.UUID) -> Job | None:
         return db.get(Job, job_id)
 
+    def save(self, db: Session, job: Job) -> Job:
+        db.add(job)
+        db.commit()
+        db.refresh(job)
+        return job
+
     def list_jobs(
         self,
         db: Session,

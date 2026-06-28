@@ -8,6 +8,8 @@ Reusable AI prompts for building a **production-inspired** backend system for su
 
 These skills guide implementation step by step. They do **not** contain application code.
 
+**Workflow:** Use `project-mentor` for architecture and the **drudgery vs high-value** split; use `milestone-runner` to implement one milestone at a time. Automate boilerplate; manually own state machines, locking, retries, and behavioral tests.
+
 ---
 
 ## How to use

@@ -22,6 +22,33 @@ You are my senior backend engineering mentor. Implement **one milestone only** f
 - **Stop and wait for my confirmation** after this milestone.
 - Avoid overengineering. Optimize for learning and interview readiness.
 
+## AI workflow — drudgery vs high-value work
+
+Before implementing, classify this milestone using the per-milestone table in `project-mentor` (drudgery vs you decide).
+
+### Agent behavior
+
+- **Drudgery items:** Generate quickly with minimal prose. User skims and runs verification.
+- **High-value items:** Explain tradeoffs first. If the milestone touches state machines, locking, retries, or ordering, **ask the user to confirm the design** (or present options) before writing that logic.
+- **Gray zone:** AI drafts; call out what the user must review (indexes, transactions, idempotency).
+- **Tests:** AI may scaffold fixtures; user (or explicit spec) defines behavioral test cases for concurrency and lifecycle.
+
+### Per-milestone quick reference
+
+| # | Automate | User decides / reviews |
+|---|----------|------------------------|
+| 1 | Scaffold, Docker, health route | Compose hostnames |
+| 2 | Model + migration files | Fields, enums, worker indexes |
+| 3 | Routes, schemas, repos | API errors, pagination |
+| 4 | Endpoint stubs | State transition table |
+| 5 | Celery/Redis wiring | Worker ↔ DB state updates |
+| 6 | SQL for `SKIP LOCKED` | Lock TTL, stale recovery |
+| 7 | Enum/status wiring | Retry policy, idempotency |
+| 8 | `ORDER BY` | Fairness, tie-breaking |
+| 9 | `conftest.py` | Which scenarios to prove |
+| 10 | Schemas | Rule order, LLM guardrails |
+| 11–12 | Log format, README prose | Alert-worthy signals |
+
 ## Stack
 
 Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, pytest, GitHub Actions.
@@ -70,6 +97,7 @@ tests/
 
 ## For this milestone, deliver in order
 
+0. **Drudgery vs high-value** — Tag each file/change as automate vs user-must-review (see table above).
 1. **Goal** — What this milestone achieves and why it comes now.
 2. **Backend concepts** — What I should learn (e.g. locking, state machines, Celery).
 3. **Tradeoffs** — Choices made and alternatives rejected.

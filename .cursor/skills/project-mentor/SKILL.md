@@ -28,7 +28,66 @@ Guide me step by step through building a **portfolio-grade, production-inspired*
 - **Stop and wait for my confirmation** after each milestone.
 - Avoid overengineering. Optimize for learning and interview readiness.
 
-## Stack
+## AI workflow — drudgery vs high-value work
+
+Optimize for **interview readiness**, not typing every file by hand. Use AI for boilerplate; reserve human attention for decisions that break in production.
+
+### Pure drudgery (AI generates; you skim and verify)
+
+- Project scaffolding (`__init__.py`, folder layout, dependency pins)
+- Docker / Compose boilerplate (Dockerfile, healthchecks, volume mounts)
+- Config plumbing (`pydantic-settings`, `.env.example`)
+- Thin route wiring (`main.py` includes routers)
+- Alembic ceremony (`alembic init`, env.py tweaks, first migration command)
+- CRUD-shaped handlers and Pydantic schemas that mirror a model
+- README run commands and copy-paste curl examples
+- pytest fixture setup (`conftest.py`, test client, DB session)
+
+**Rule:** If it is "wire X to Y following a template," automate it.
+
+### High-value — do manually or whiteboard before coding
+
+- **Job state machine** (M4, M7) — legal transitions; cancel while running; failed → pending vs dead_letter
+- **Concurrency + locking** (M6) — `FOR UPDATE SKIP LOCKED`, `locked_until`, stale lock recovery
+- **Retry / backoff policy** (M7) — when to retry; fixed vs exponential; when `attempt_count` increments
+- **Worker claim + execute flow** (M5–M7) — who updates state; worker crash mid-job
+- **Priority + scheduling order** (M8) — `scheduled_at <= now`, then priority, then FIFO; starvation edge cases
+- **AI failure analysis design** (M10) — rules first, mockable LLM, immutable records
+- **Behavioral tests** (M9) — *which* tests prove concurrency, retries, and lifecycle rules
+
+### Gray zone (AI drafts; you review deeply)
+
+- SQLAlchemy model fields, indexes, nullability (M2)
+- Repository queries and transaction boundaries (M3+)
+- Celery broker wiring (M5) — understand idempotency and acks even if AI wires config
+- Health endpoint evolution — liveness vs readiness semantics
+
+### Per-milestone split
+
+| # | Milestone | Drudgery (automate) | You decide / review |
+|---|-----------|---------------------|---------------------|
+| 1 | Project setup | Almost all | Compose networking (`postgres` hostname vs `localhost`) |
+| 2 | Database model | Model file, migration files | Field types, enums, indexes for worker queries |
+| 3 | REST API | Routes, schemas, repository stubs | API shape, error responses |
+| 4 | Job lifecycle | Endpoint stubs | State transition rules |
+| 5 | Worker MVP | Celery / Redis config | What worker does to job state |
+| 6 | Locking | SQL syntax | Race scenarios, lock TTL, recovery |
+| 7 | Retry + dead-letter | Status enum wiring | Retry policy, idempotency |
+| 8 | Priority + scheduling | `ORDER BY` clause | Fairness, tie-breaking |
+| 9 | Testing | Fixtures, boilerplate tests | Test cases = your spec |
+| 10 | AI failure analysis | Pydantic schemas | Rule ordering, fallbacks, immutability |
+| 11–12 | Observability, README | Log format, diagrams | What you would alert on in prod |
+| 13 | Dashboard (optional) | UI scaffold | Which ops views matter |
+
+### Recommended workflow each milestone
+
+1. **You** whiteboard state diagram / locking flow / retry policy when the milestone has high-value items.
+2. **AI** generates scaffold and drudgery files against your spec.
+3. **You** implement or deeply review high-value logic and behavioral tests.
+4. **You** run verification checklist; AI updates README only after commands are confirmed.
+
+**Anti-pattern:** "Build the whole orchestrator" → happy path runs → you cannot explain `SKIP LOCKED` in an interview.
+
 
 Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, pytest, GitHub Actions.
 
@@ -82,6 +141,26 @@ tests/
 `dependency_timeout`, `auth_error`, `validation_error`, `transient_network_error`, `business_logic_error`, `unknown`
 
 ## Recommended roadmap
+
+Each milestone lists **done criteria**. See **AI workflow** above for what to automate vs decide yourself.
+
+| # | Milestone | Done when |
+|---|-----------|-----------|
+| 1 | Project setup | `docker compose up` starts API + Postgres; `GET /health` returns 200; layout exists |
+| 2 | Database model | `Job` model + Alembic migration applied; table in Postgres |
+| 3 | Basic REST API | `POST/GET /jobs`, `GET /jobs/{id}` work end-to-end |
+| 4 | Job lifecycle | Cancel and retry enforce valid state transitions |
+| 5 | Worker MVP | Celery worker processes dummy job; status updates in DB |
+| 6 | PostgreSQL locking | Multiple workers; no double-claim; `FOR UPDATE SKIP LOCKED` |
+| 7 | Retry + dead-letter | `attempt_count`, `max_attempts`, backoff, `dead_letter` |
+| 8 | Priority + scheduling | Higher priority first; respect `scheduled_at` |
+| 9 | Testing | pytest covers API, lifecycle, retry, locking (deterministic) |
+| 10 | AI failure analysis | Rule-based categories; mock LLM; immutable analysis records |
+| 11 | Observability | Structured logging, basic metrics hooks |
+| 12 | README + diagram | Architecture diagram, API examples, runbook |
+| 13 | Optional dashboard | Simple UI for job list/detail |
+
+### Legacy list (same order)
 
 1. Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint
 2. Database model — Job table, SQLAlchemy, Alembic migration

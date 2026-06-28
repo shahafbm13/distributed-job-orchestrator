@@ -4,11 +4,50 @@ A **production-inspired**, portfolio-grade backend for submitting, scheduling, d
 
 ## Status
 
-Repository initialized. Application implementation starts at Milestone 1 (project setup).
+**Milestone 1 complete** — FastAPI app, Docker Compose, PostgreSQL, health endpoint.
 
-## Stack (planned)
+## Stack
 
 Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose, pytest, GitHub Actions.
+
+## Quick start (Milestone 1)
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Compose)
+
+### Run locally
+
+```bash
+# Optional: copy environment template (Compose sets DATABASE_URL for the api service)
+cp .env.example .env
+
+docker compose up --build
+```
+
+### Verify
+
+```bash
+curl http://localhost:8000/health
+# {"status":"ok"}
+
+# OpenAPI docs
+open http://localhost:8000/docs
+```
+
+### Stop
+
+```bash
+docker compose down
+```
+
+## Project layout
+
+```text
+app/
+  api/routes/   # HTTP route handlers
+  core/         # Configuration
+```
 
 ## Cursor skills
 
@@ -16,9 +55,19 @@ Project-specific AI mentor prompts live in [`.cursor/skills/`](.cursor/skills/RE
 
 **Start here:** invoke `/project-mentor` or `@project-mentor` in Cursor.
 
-## Roadmap (high level)
+## How to build (learning workflow)
 
-1. Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint
+| Kind of work | Examples | Who does it |
+|--------------|----------|-------------|
+| **Drudgery** | Docker, scaffolding, CRUD routes, Alembic ceremony, README commands | AI generates; you verify |
+| **High-value** | State machine, `SKIP LOCKED`, retry policy, scheduling order, test scenarios | You whiteboard/decide; AI implements to spec |
+| **Gray zone** | SQLAlchemy model, repository queries, Celery config | AI drafts; you review deeply |
+
+Before milestones with concurrency or lifecycle logic (4+), sketch the state diagram or locking flow first. Full per-milestone split lives in [`.cursor/skills/project-mentor/SKILL.md`](.cursor/skills/project-mentor/SKILL.md).
+
+## Roadmap
+
+1. ~~Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint~~
 2. Database model — Job table, Alembic migration
 3. Basic REST API — create, get, list jobs
 4. Job lifecycle — cancel, retry

@@ -4,7 +4,7 @@ A **production-inspired**, portfolio-grade backend for submitting, scheduling, d
 
 ## Status
 
-**Milestone 4 complete** — cancel and retry endpoints with explicit lifecycle rules.
+**Milestone 5 complete** — Redis + Celery + Beat worker MVP with `JobRunner` processing pending jobs.
 
 ## Stack
 
@@ -19,7 +19,9 @@ Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Redis, Celery, Docker Compose,
 ### Run locally
 
 ```bash
+# Optional: copy environment template (Compose sets DATABASE_URL for the api service)
 cp .env.example .env
+
 docker compose up --build
 ```
 
@@ -63,6 +65,37 @@ alembic downgrade -1   # roll back one revision
 docker compose down
 ```
 
+## Local development (IDE + linting)
+
+Catch undefined names and import errors **while you type** (not only when Docker starts).
+
+### One-time setup
+
+```bash
+cd distributed-job-orchestrator
+
+# Create venv (Python 3.12+; Docker uses 3.12, any 3.12+ local version is fine)
+py -3 -m venv .venv
+
+# Windows
+.\.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+
+# Run checks manually
+.\.venv\Scripts\ruff check app scripts
+.\.venv\Scripts\pyright app scripts
+```
+
+**Optional — match Docker exactly with Python 3.12:** install from [python.org](https://www.python.org/downloads/) or `winget install Python.Python.3.12`, then `py -3.12 -m venv .venv`.
+
+### Select interpreter in Cursor
+
+1. Open the `distributed-job-orchestrator` folder as the workspace root.
+2. `Ctrl+Shift+P` → **Python: Select Interpreter**
+3. Choose **`.venv (Python 3.x)`** — should show `.venv\Scripts\python.exe`
+4. Install recommended extensions when prompted (Python, Pylance, Ruff).
+
+Workspace settings live in [`.vscode/settings.json`](.vscode/settings.json). Pylance uses **basic** type checking; Ruff flags undefined names (e.g. missing imports).
+
 ## API
 
 | Method | Path | Description |
@@ -88,6 +121,24 @@ docker compose down
 | Retry | `failed`, `dead_letter` | → `pending`; resets `attempt_count` to 0; clears error fields |
 
 Transition rules live in [`app/services/job_lifecycle.py`](app/services/job_lifecycle.py). Enforcement is in `JobService`.
+
+### Worker (Milestone 5)
+
+Celery Beat polls Postgres every 10s for `pending` jobs and enqueues `process_job` tasks. The worker calls **`JobRunner.process()`** in [`app/services/job_runner.py`](app/services/job_runner.py).
+
+```bash
+docker compose up --build   # starts api, postgres, redis, worker, beat
+
+docker compose logs -f worker beat
+```
+
+**Until Milestone 6:** run a **single worker** (Compose default). Beat may enqueue duplicates; `JobRunner` must no-op if status is not `pending`.
+
+**Verify worker:**
+
+1. `POST /jobs` with a job
+2. Wait ~10–20s for beat + worker
+3. `GET /jobs/{id}` → `status: succeeded`, `started_at` and `finished_at` set
 
 ## Database schema (Milestone 2)
 
@@ -123,8 +174,9 @@ app/
   db/           # Engine, session, get_db dependency
   models/       # SQLAlchemy ORM (Job)
   schemas/      # Pydantic request/response DTOs
-  services/     # Business logic (JobService, job_lifecycle)
+  services/     # Business logic (JobService, JobRunner, job_lifecycle)
   repositories/ # Database access
+  workers/      # Celery app + tasks (poll, process_job)
 alembic/
   versions/     # Database migrations
 scripts/
@@ -145,13 +197,15 @@ Project-specific AI mentor prompts live in [`.cursor/skills/`](.cursor/skills/RE
 | **High-value** | State machine, `SKIP LOCKED`, retry policy, scheduling order, test scenarios | You whiteboard/decide; AI implements to spec |
 | **Gray zone** | SQLAlchemy model, repository queries, Celery config | AI drafts; you review deeply |
 
+**Preferred workflow:** invoke `/project-mentor` — AI implements drudgery (Docker, CRUD, config); you decide and implement (or pair on) high-value parts (locking, retries, state machines). Full split in [`.cursor/skills/project-mentor/SKILL.md`](.cursor/skills/project-mentor/SKILL.md).
+
 ## Roadmap
 
 1. ~~Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint~~
 2. ~~Database model — Job table, Alembic migration~~
 3. ~~Basic REST API — create, get, list jobs~~
 4. ~~Job lifecycle — cancel, retry~~
-5. Worker MVP — Redis + Celery
+5. ~~Worker MVP — Redis + Celery~~
 6. PostgreSQL locking — `FOR UPDATE SKIP LOCKED`
 7. Retry + dead-letter
 8. Priority + scheduling

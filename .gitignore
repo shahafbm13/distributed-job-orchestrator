@@ -18,10 +18,11 @@ env/
 .coverage
 htmlcov/
 
-# IDE
+# IDE (commit shared editor config; ignore personal overrides)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
-.vscode/
-*.swp
 
 # OS
 .DS_Store

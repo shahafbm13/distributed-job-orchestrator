@@ -55,3 +55,12 @@ class JobRepository:
         )
         jobs = list(db.scalars(stmt).all())
         return jobs, total
+
+    def list_pending_for_poll(self, db: Session, *, limit: int = 10) -> list[Job]:
+        stmt = (
+            select(Job)
+            .where(Job.status == JobStatus.PENDING.value)
+            .order_by(Job.created_at.asc())
+            .limit(limit)
+        )
+        return list(db.scalars(stmt).all())

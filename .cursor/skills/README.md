@@ -8,7 +8,7 @@ Reusable AI prompts for building a **production-inspired** backend system for su
 
 These skills guide implementation step by step. They do **not** contain application code.
 
-**Workflow:** Use `project-mentor` for architecture and the **drudgery vs high-value** split; use `milestone-runner` to implement one milestone at a time. Automate boilerplate; manually own state machines, locking, retries, and behavioral tests.
+**Workflow (preferred):** Use **`project-mentor`** for everything — it **implements drudgery** (Docker, CRUD, config, scaffolding) and **guides you through high-value work** (state machines, locking, retries, test design). Use `milestone-runner` as an optional alias with a stricter delivery checklist. Planning-only (no code) when starting the project or re-grounding scope.
 
 ---
 
@@ -24,8 +24,8 @@ These skills guide implementation step by step. They do **not** contain applicat
 
 ### Recommended usage order
 
-1. **`project-mentor`** — Start here. Get architecture, roadmap, MVP scope, and first milestone plan. No code yet.
-2. **`milestone-runner`** — Implement one milestone at a time. Use after each confirmation.
+1. **`project-mentor`** — Default skill. Planning-only at project start; then per milestone: teach → you decide hard parts → AI implements drudgery → AI guides you on important logic.
+2. **`milestone-runner`** — Optional. Same hybrid split, stricter milestone deliverable checklist.
 3. **`architecture-review`** — Before adding workers, locking, retries, or AI layer.
 4. **`test-writer`** — After API or lifecycle features land; add tests gradually.
 5. **`debug-helper`** — When something breaks; smallest fix only.
@@ -40,8 +40,8 @@ These skills guide implementation step by step. They do **not** contain applicat
 
 | Skill | Use when |
 |-------|----------|
-| `project-mentor` | Starting the project or re-grounding on architecture and scope |
-| `milestone-runner` | Ready to implement the next milestone |
+| `project-mentor` | Default — plan, teach, implement drudgery, guide high-value (one milestone at a time) |
+| `milestone-runner` | Same as mentor with explicit milestone delivery checklist |
 | `debug-helper` | Errors, test failures, Docker/DB/Celery issues |
 | `architecture-review` | Before adding complexity (workers, locking, AI) |
 | `test-writer` | Adding or expanding pytest coverage |

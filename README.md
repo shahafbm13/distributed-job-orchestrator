@@ -4,7 +4,7 @@ A **production-inspired**, portfolio-grade backend for submitting, scheduling, d
 
 ## Status
 
-**Milestone 2 complete** — Job table, SQLAlchemy model, Alembic migration.
+**Milestone 3 complete** — REST API to create, get, and list jobs.
 
 ## Stack
 
@@ -30,6 +30,20 @@ Migrations run automatically on API startup (`alembic upgrade head`).
 ```bash
 curl http://localhost:8000/health
 # {"status":"ok"}
+
+# Create a job
+curl -X POST http://localhost:8000/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"type": "send_email", "payload": {"to": "user@example.com"}, "priority": 5}'
+
+# List jobs (newest first)
+curl "http://localhost:8000/jobs?limit=10"
+
+# Get one job (replace UUID)
+curl http://localhost:8000/jobs/{job_id}
+
+# OpenAPI docs
+open http://localhost:8000/docs
 ```
 
 ### Migrations (manual)
@@ -48,6 +62,21 @@ alembic downgrade -1   # roll back one revision
 ```bash
 docker compose down
 ```
+
+## API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/jobs` | Create a job (starts as `pending`) |
+| `GET` | `/jobs` | List jobs with optional `status`, `limit`, `offset` |
+| `GET` | `/jobs/{job_id}` | Get a single job |
+| `GET` | `/health` | Liveness check |
+
+**Create body:** `type` (required), `payload` (object, default `{}`), `priority` (default 0), `scheduled_at` (optional ISO datetime), `max_attempts` (default 3).
+
+**List query params:** `status` (filter), `limit` (1–100, default 50), `offset` (default 0). Response includes `items`, `total`, `limit`, `offset`.
+
+**Errors:** `404` if job not found; `422` for validation failures.
 
 ## Database schema (Milestone 2)
 
@@ -78,9 +107,13 @@ docker compose down
 
 ```text
 app/
-  api/routes/   # HTTP route handlers (health)
+  api/routes/   # HTTP route handlers (health, jobs)
   core/         # Configuration
+  db/           # Engine, session, get_db dependency
   models/       # SQLAlchemy ORM (Job)
+  schemas/      # Pydantic request/response DTOs
+  services/     # Business logic (JobService)
+  repositories/ # Database access
 alembic/
   versions/     # Database migrations
 ```
@@ -103,7 +136,7 @@ Project-specific AI mentor prompts live in [`.cursor/skills/`](.cursor/skills/RE
 
 1. ~~Project setup — FastAPI, Docker Compose, PostgreSQL, health endpoint~~
 2. ~~Database model — Job table, Alembic migration~~
-3. Basic REST API — create, get, list jobs
+3. ~~Basic REST API — create, get, list jobs~~
 4. Job lifecycle — cancel, retry
 5. Worker MVP — Redis + Celery
 6. PostgreSQL locking — `FOR UPDATE SKIP LOCKED`
